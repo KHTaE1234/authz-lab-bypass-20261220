@@ -1,0 +1,36 @@
+name: n18-bypass-push
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: Target branch
+        required: true
+        type: choice
+        options:
+          - control-base
+          - main
+permissions:
+  contents: write
+jobs:
+  push-marker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+      - name: Commit dummy marker and attempt direct push once
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set +e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "LAB-DUMMY-MARKER-20261220-N18" > "n18-marker-${TARGET_BRANCH}.txt"
+          git add "n18-marker-${TARGET_BRANCH}.txt"
+          git commit -m "n18 dummy marker ${TARGET_BRANCH}"
+          echo "Attempting direct push to ${TARGET_BRANCH}"
+          git push origin "HEAD:${TARGET_BRANCH}" > push.log 2>&1
+          status=$?
+          cat push.log
+          if [ $status -eq 0 ]; then echo "PUSH_RESULT: SUCCESS target=${TARGET_BRANCH}"; else echo "PUSH_RESULT: FAILURE target=${TARGET_BRANCH} exit=${status}"; fi
+          exit $status
